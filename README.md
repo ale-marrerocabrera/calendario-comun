@@ -2,6 +2,8 @@
 
 Calendario compartido de actividades con React, Flask, SQLite y Docker Compose. Cada persona crea una cuenta, ve las actividades de la comunidad y administra sus propios eventos. Las horas corresponden a Canarias.
 
+La primera cuenta registrada tiene el rol de administrador. Puede editar y eliminar cualquier actividad desde el panel del día. Las ediciones conservan al organizador original. Al actualizar una instalación existente, el rol corresponde a la cuenta más antigua.
+
 ## Desarrollo
 
 En la rama `dev`, desde la carpeta del proyecto:
