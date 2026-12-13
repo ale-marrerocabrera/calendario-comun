@@ -1,4 +1,4 @@
-# Encuentro
+# Calendario común
 
 Calendario compartido de actividades con React, Flask, SQLite y Docker Compose. Cada persona crea una cuenta, ve las actividades de la comunidad y administra sus propios eventos. Las horas corresponden a Canarias.
 
@@ -18,8 +18,8 @@ Abre [el calendario local](http://localhost:8086). En este Mac, Compose reutiliz
 En el servidor, clona la rama `prod` y arranca el servicio desde la carpeta clonada:
 
 ```sh
-git clone --branch prod URL_DEL_REPOSITORIO encuentro
-cd encuentro
+git clone --branch prod https://github.com/ale-marrerocabrera/calendario-comun.git
+cd calendario-comun
 docker compose up --build -d
 ```
 
