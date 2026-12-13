@@ -1,0 +1,11 @@
+node_modules/
+data/
+public/app.js
+__pycache__/
+
+.env
+.env.*
+*.db
+*.db-*
+*.sqlite*
+.DS_Store

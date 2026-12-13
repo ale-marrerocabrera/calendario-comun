@@ -1,0 +1,13 @@
+name: calendario
+services:
+  calendario:
+    build: .
+    ports:
+      - "${PORT:-8086}:8000"
+    environment:
+      COOKIE_SECURE: "${COOKIE_SECURE:-0}"
+    volumes:
+      - agenda:/app/data
+    restart: unless-stopped
+volumes:
+  agenda:

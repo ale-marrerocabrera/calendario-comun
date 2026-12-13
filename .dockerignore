@@ -1,0 +1,11 @@
+node_modules
+data
+.git
+public/app.js
+
+.env
+.env.*
+*.db
+*.db-*
+*.sqlite*
+.DS_Store

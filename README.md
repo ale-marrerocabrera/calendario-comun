@@ -1,0 +1,32 @@
+# Encuentro
+
+Calendario compartido de actividades con React, Flask, SQLite y Docker Compose. Cada persona crea una cuenta, ve las actividades de la comunidad y administra sus propios eventos. Las horas corresponden a Canarias.
+
+## Desarrollo
+
+En la rama `dev`, desde la carpeta del proyecto:
+
+```sh
+git switch dev
+docker compose up --build -d
+```
+
+Abre [el calendario local](http://localhost:8086). En este Mac, Compose reutiliza el volumen existente `calendario_agenda`, con las cuentas y actividades actuales. En otro equipo, el primer arranque crea una agenda vacía. Para conectar desde la red local, utiliza la IP del equipo y el puerto 8086.
+
+## Producción
+
+En el servidor, clona la rama `prod` y arranca el servicio desde la carpeta clonada:
+
+```sh
+git clone --branch prod URL_DEL_REPOSITORIO encuentro
+cd encuentro
+docker compose up --build -d
+```
+
+Configura un proxy HTTPS en el servidor que reenvíe las peticiones a `127.0.0.1:8087`. La rama de producción utiliza cookies seguras y su propio proyecto Compose, `calendario-prod`. SQLite crea las tablas y la clave de sesión en el volumen `calendario-prod_agenda` durante el primer arranque. Las cuentas y actividades se crean desde la aplicación. El registro está abierto a quienes tengan acceso al sitio.
+
+## Mantenimiento
+
+Usa `docker compose down` desde la rama correspondiente para detener ese entorno conservando sus datos. La opción `--volumes` elimina su base de datos. Para actualizar la aplicación en el servidor, ejecuta `git pull --ff-only` seguido de `docker compose up --build -d`. Al integrar cambios de desarrollo en producción, conserva en compose.yaml el nombre del proyecto, el puerto y las cookies de producción.
+
+Si Docker Desktop muestra un error de permisos de lectura al compilar desde una ruta con tildes, puedes construir la imagen con `docker build -t calendario-calendario .` en desarrollo (o `docker build -t calendario-prod-calendario .` en producción) y arrancar con `docker compose up -d --no-build`.
