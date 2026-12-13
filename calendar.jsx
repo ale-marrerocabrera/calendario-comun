@@ -14,6 +14,17 @@ function halfHourAfter(start) {
 function EventDate({name, caption, value, onChange}) {
   const [day, time] = value.split('T');
   const [month, setMonth] = useState(null);
+  const [timeStep,setTimeStep] = useState(null);
+  const [hour,setHour] = useState('');
+  const timeTrigger = useRef(null);
+  function closeTime() {
+    setTimeStep(null);
+    timeTrigger.current.focus();
+  }
+  function chooseMinute(minute) {
+    onChange(day+'T'+hour+':'+minute);
+    closeTime();
+  }
   const trigger = useRef(null);
   function closePicker() {
     setMonth(null);
@@ -27,12 +38,34 @@ function EventDate({name, caption, value, onChange}) {
     <input type="hidden" name={name} value={value}/>
     <div className="date-fields">
       <button type="button" ref={trigger} className="date-trigger" aria-expanded={!!month}
-        aria-label={caption + ': ' + day} onClick={()=>setMonth(month ? null : dateOf(day))}>
+        aria-label={caption + ': ' + day} onClick={()=>{setTimeStep(null);setMonth(month ? null : dateOf(day));}}>
         {label(day,{day:'numeric',month:'short',year:'numeric'})} <span aria-hidden="true">▾</span>
       </button>
-      <input type="time" required aria-label={'Hora de ' + caption.toLowerCase()}
-        value={time} onChange={e=>onChange(day + 'T' + e.target.value)}/>
+      <button type="button" className="time-trigger" ref={timeTrigger}
+        aria-label={'Hora de '+caption.toLowerCase()+': '+time} aria-expanded={!!timeStep}
+        onClick={()=>{setMonth(null);setHour(time.slice(0,2));setTimeStep(timeStep?null:'hour');}}>
+        <span className="clock-icon" aria-hidden="true"/>{time}
+      </button>
     </div>
+    {timeStep && <div className="time-picker" onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();closeTime();}}}>
+      <div className="time-picker-head">
+        <strong aria-live="polite">{timeStep==='hour'?'Elige la hora':'Minutos para las '+hour+' h'}</strong>
+        {timeStep==='minute'&&<button type="button" className="link" onClick={()=>setTimeStep('hour')}>Cambiar hora</button>}
+      </div>
+      <div className="time-grid">
+        {Array.from({length:timeStep==='hour'?24:12},(_,i)=>{
+          const number=String(timeStep==='hour'?i:i*5).padStart(2,'0');
+          return <button type="button" key={timeStep+number} aria-pressed={number===(timeStep==='hour'?hour:time.slice(3))}
+            onClick={()=>{if(timeStep==='minute')chooseMinute(number);else{setHour(number);setTimeStep('minute');}}}>{number}</button>;
+        })}
+      </div>
+      {timeStep==='minute'&&<label className="exact-minute">Minuto exacto
+        <select value="" onChange={e=>chooseMinute(e.target.value)}>
+          <option value="" disabled>Elegir…</option>
+          {Array.from({length:60},(_,i)=>String(i).padStart(2,'0')).map(m=><option key={m}>{m}</option>)}
+        </select>
+      </label>}
+    </div>}
     {month && <div className="date-picker" onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();closePicker();}}}>
       <div className="month-nav">
         <button type="button" aria-label="Mes anterior" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))}>‹</button>
