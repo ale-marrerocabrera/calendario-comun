@@ -23,7 +23,11 @@ cd calendario-comun
 docker compose up --build -d
 ```
 
-Configura un proxy HTTPS en el servidor que reenvíe las peticiones a `127.0.0.1:8087`. La rama de producción utiliza cookies seguras y su propio proyecto Compose, `calendario-prod`. SQLite crea las tablas y la clave de sesión en el volumen `calendario-prod_agenda` durante el primer arranque. Las cuentas y actividades se crean desde la aplicación. El registro está abierto a quienes tengan acceso al sitio.
+Configura un proxy HTTPS en el servidor que reenvíe las peticiones a `127.0.0.1:8087`. La rama de producción utiliza cookies seguras y su propio proyecto Compose, `calendario-prod`. SQLite crea las tablas y la clave de sesión en el volumen `calendario-prod_agenda` durante el primer arranque. Las cuentas y actividades se crean desde la aplicación.
+
+## Abrir o cerrar el registro
+
+Edita `config/registro.toml` en el equipo que ejecuta Docker Compose. Usa `registro_abierto = true` para permitir nuevas cuentas o `registro_abierto = false` para cerrar las altas. Guarda el archivo y recarga la pantalla de acceso. El servidor aplica el cambio al siguiente intento de registro y las cuentas existentes siguen pudiendo iniciar sesión.
 
 ## Mantenimiento
 

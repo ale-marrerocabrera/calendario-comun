@@ -1,6 +1,7 @@
 import os
 import secrets
 import sqlite3
+import tomllib
 from datetime import datetime
 from pathlib import Path
 from flask import Flask, request, session, jsonify, abort
@@ -22,6 +23,19 @@ with closing(sqlite3.connect(data / "agenda.db")) as db:
     app.secret_key = db.execute("SELECT secret FROM config").fetchone()[0]
 app.config.update(MAX_CONTENT_LENGTH=16384, SESSION_COOKIE_SAMESITE="Lax",
                   SESSION_COOKIE_SECURE=os.getenv("COOKIE_SECURE") == "1")
+
+def registro_abierto():
+    archivo = Path(__file__).parent / "config" / "registro.toml"
+    try:
+        with archivo.open("rb") as stream:
+            return tomllib.load(stream).get("registro_abierto") is True
+    except (OSError, ValueError):
+        app.logger.warning("No se pudo leer registro.toml. Registro cerrado.")
+        return False
+
+@app.get("/api/registro")
+def estado_registro():
+    return jsonify(abierto=registro_abierto()), {"Cache-Control": "no-store"}
 
 @app.get("/")
 def index():
@@ -46,6 +60,8 @@ def api(action):
         if request.method == "POST" and action in ("login", "register"):
             name, password = field("name", 60), field("password", 256)
             if action == "register":
+                if not registro_abierto():
+                    return jsonify(error="El registro de nuevas cuentas está cerrado."), 403
                 if len(password) < 10:
                     return jsonify(error="Usa una contraseña de al menos 10 caracteres."), 400
                 try:
