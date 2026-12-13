@@ -16,6 +16,16 @@ with closing(sqlite3.connect(data / "agenda.db")) as db:
     PRAGMA journal_mode=WAL;
     CREATE TABLE IF NOT EXISTS config(id INTEGER PRIMARY KEY, secret TEXT);
     CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, name TEXT UNIQUE COLLATE NOCASE, password TEXT);
+    CREATE TABLE IF NOT EXISTS administrator (
+        slot INTEGER PRIMARY KEY CHECK (slot = 1),
+        user_id INTEGER NOT NULL REFERENCES users(id)
+    );
+    CREATE TRIGGER IF NOT EXISTS assign_first_admin AFTER INSERT ON users
+    BEGIN
+        INSERT OR IGNORE INTO administrator(slot, user_id) VALUES(1, NEW.id);
+    END;
+    INSERT OR IGNORE INTO administrator(slot, user_id)
+        SELECT 1, id FROM users ORDER BY id LIMIT 1;
     CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, owner INTEGER REFERENCES users(id), title TEXT, start TEXT, end TEXT, place TEXT);
     """)
     db.execute("INSERT OR IGNORE INTO config VALUES(1,?)", (secrets.token_hex(32),))
@@ -77,9 +87,10 @@ def api(action):
         uid = session.get("id")
         if not uid:
             return jsonify(error="Inicia sesión para ver el calendario."), 401
+        is_admin = db.execute("SELECT 1 FROM administrator WHERE user_id=?", (uid,)).fetchone() is not None
         if request.method == "GET" and action == "agenda":
             rows = db.execute("SELECT events.*, users.name FROM events JOIN users ON owner=users.id ORDER BY start,id")
-            return jsonify(user=uid, events=[dict(r) for r in rows])
+            return jsonify(user=uid, is_admin=is_admin, events=[dict(r) for r in rows])
         if request.method != "POST":
             abort(405)
         if action == "logout":
@@ -89,7 +100,7 @@ def api(action):
             if eid is not None and type(eid) != int:
                 abort(400)
             if action == "delete":
-                result = db.execute("DELETE FROM events WHERE id=? AND owner=?", (eid, uid))
+                result = db.execute("DELETE FROM events WHERE id=? AND (owner=? OR ?)", (eid, uid, is_admin))
             else:
                 title, start, end, place = field("title",120), field("start",16), field("end",16), field("place",180,False)
                 try:
@@ -103,7 +114,7 @@ def api(action):
                 if eid is None:
                     db.execute("INSERT INTO events(title,start,end,place,owner) VALUES(?,?,?,?,?)",(title,start,end,place,uid))
                     return jsonify(ok=True)
-                result = db.execute("UPDATE events SET title=?, start=?, end=?, place=? WHERE id=? AND owner=?", (title,start,end,place,eid,uid))
+                result = db.execute("UPDATE events SET title=?, start=?, end=?, place=? WHERE id=? AND (owner=? OR ?)", (title,start,end,place,eid,uid,is_admin))
             if result.rowcount != 1:
                 abort(404)
         else:
