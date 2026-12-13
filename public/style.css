@@ -69,3 +69,19 @@ aside{border-top:4px solid #bc8496}aside h2{font-size:1.75rem}
   }
   .toolbar, .actions { flex-wrap: wrap; }
 }
+
+dialog { align-items: safe center; }
+.event-date { min-width: 0; margin: .9rem 0; padding: 0; border: 0; }
+.event-date legend { margin-bottom: .3rem; padding: 0; font-weight: 600; }
+.date-fields { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; }
+.date-fields input { min-width: 0; width: 7rem; margin: 0; }
+.date-trigger { background: #f5ece8; color: var(--ink); text-align: left; }
+.date-picker { margin-top: .45rem; padding: .5rem; border: 1px solid var(--line); border-radius: 12px; }
+.month-nav { display: flex; align-items: center; justify-content: space-between; }
+.month-nav strong { text-transform: capitalize; }
+.month-nav button, .picker-days button { background: transparent; color: var(--ink); padding: .25rem; min-height: 32px; }
+.month-nav button { width: 36px; font-size: 1.3rem; }
+.picker-days { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 2px; text-align: center; }
+.picker-days small { color: var(--plum); padding-block: .4rem; }
+.picker-days button:hover { background: #f5ece8; }
+.picker-days button[aria-pressed=true] { background: var(--plum); color: white; }

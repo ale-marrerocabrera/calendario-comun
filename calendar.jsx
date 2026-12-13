@@ -1,10 +1,50 @@
-import React,{useEffect,useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 
 const key=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
 const today=key(new Date());
 const dateOf=s=>new Date(s+'T12:00');
 const label=(s,options)=>dateOf(s).toLocaleDateString('es-ES',options);
+function EventDate({name, caption, value, onChange}) {
+  const [day, time] = value.split('T');
+  const [month, setMonth] = useState(null);
+  const trigger = useRef(null);
+  function closePicker() {
+    setMonth(null);
+    trigger.current.focus();
+  }
+  const monthStart = month && new Date(month.getFullYear(), month.getMonth(), 1);
+  const offset = monthStart && (monthStart.getDay() + 6) % 7;
+  const count = month && new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  return <fieldset className="event-date">
+    <legend>{caption}</legend>
+    <input type="hidden" name={name} value={value}/>
+    <div className="date-fields">
+      <button type="button" ref={trigger} className="date-trigger" aria-expanded={!!month}
+        aria-label={caption + ': ' + day} onClick={()=>setMonth(month ? null : dateOf(day))}>
+        {label(day,{day:'numeric',month:'short',year:'numeric'})} <span aria-hidden="true">▾</span>
+      </button>
+      <input type="time" required aria-label={'Hora de ' + caption.toLowerCase()}
+        value={time} onChange={e=>onChange(day + 'T' + e.target.value)}/>
+    </div>
+    {month && <div className="date-picker" onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();closePicker();}}}>
+      <div className="month-nav">
+        <button type="button" aria-label="Mes anterior" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))}>‹</button>
+        <strong aria-live="polite">{month.toLocaleDateString('es-ES',{month:'long',year:'numeric'})}</strong>
+        <button type="button" aria-label="Mes siguiente" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()+1,1))}>›</button>
+      </div>
+      <div className="picker-days">
+        {['L','M','X','J','V','S','D'].map(d=><small key={d}>{d}</small>)}
+        {Array.from({length:count},(_,i)=>{
+          const date=key(new Date(month.getFullYear(),month.getMonth(),i+1));
+          return <button key={date} type="button" aria-label={date} aria-pressed={day===date}
+            style={i===0?{gridColumnStart:offset+1}:undefined}
+            onClick={()=>{onChange(date+'T'+time);closePicker();}}>{i+1}</button>;
+        })}
+      </div>
+    </div>}
+  </fieldset>;
+}
 function organizerStyle(id) {
   // Golden-angle spacing keeps consecutive sign-ups visually distinct.
   const hue = (325 + (id - 1) * 137.508) % 360;
@@ -52,6 +92,12 @@ function App(){
     {Array.from(organizers, ([id, name]) =>
       <li key={id} style={organizerStyle(id)}><i className="owner-dot" aria-hidden="true"/>{name}</li>
     )}
-  </ul>}<div className="grid">{['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(s=><small key={s}>{s}</small>)}{days.map(d=><button key={d} aria-label={d+', '+events(d).length+' eventos'} aria-pressed={d===selected} className={'day '+(d===selected?'selected ':'')+(d===today?'today ':'')+(dateOf(d).getMonth()!==m?'muted':'')} onClick={()=>select(d)}><strong>{dateOf(d).getDate()}</strong>{events(d).slice(0,2).map(e=><span key={e.id} style={organizerStyle(e.owner)} title={e.title + " · " + e.name}>{e.title}</span>)}{events(d).length>2&&<em>+{events(d).length-2}</em>}</button>)}</div></section><aside><small>ACTIVIDADES DEL DÍA</small><h2>{label(selected,{weekday:'long',day:'numeric',month:'long'})}</h2>{!events(selected).length&&<p>No hay actividades para este día.</p>}{events(selected).map(e=><article key={e.id} style={organizerStyle(e.owner)}><small>{e.start.replace('T',' · ')} → {e.end.replace('T',' · ')}</small><h3>{e.title}</h3>{e.place&&<p>{e.place}</p>}<p className="organizer"><i className="owner-dot" aria-hidden="true"/>Organiza {e.name}</p>{(e.owner===uid||agenda.is_admin)&&<button className="ghost" onClick={()=>{fail('');edit(e);}}>Editar</button>}</article>)}</aside></div></main>{entry&&<dialog open aria-labelledby="editor"><form onSubmit={ev=>{ev.preventDefault();const data={...entry,...Object.fromEntries(new FormData(ev.target))};run(async()=>{await api('save',data);select(data.start.slice(0,10));await load();edit(null);});}}><h2 id="editor">{entry.id?'Editar evento':'Crear evento'}</h2>{[['title','Actividad','text'],['start','Inicio','datetime-local'],['end','Fin','datetime-local'],['place','Lugar (opcional)','text']].map(([name,label,type])=><label key={name}>{label}<input name={name} defaultValue={entry[name]} type={type} required={name!=='place'} maxLength={name==='title'?120:180}/></label>)}{message}<div className="actions"><button disabled={busy}>Guardar</button><button type="button" className="ghost" onClick={()=>{edit(null);fail('');}}>Cancelar</button>{entry.id&&<button type="button" className="link" disabled={busy} onClick={()=>{if(confirm('¿Eliminar «'+entry.title+'» de '+entry.name+'?'))run(async()=>{await api('delete',{id:entry.id});await load();edit(null);});}}>Eliminar</button>}</div></form></dialog>}</>;
+  </ul>}<div className="grid">{['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(s=><small key={s}>{s}</small>)}{days.map(d=><button key={d} aria-label={d+', '+events(d).length+' eventos'} aria-pressed={d===selected} className={'day '+(d===selected?'selected ':'')+(d===today?'today ':'')+(dateOf(d).getMonth()!==m?'muted':'')} onClick={()=>select(d)}><strong>{dateOf(d).getDate()}</strong>{events(d).slice(0,2).map(e=><span key={e.id} style={organizerStyle(e.owner)} title={e.title + " · " + e.name}>{e.title}</span>)}{events(d).length>2&&<em>+{events(d).length-2}</em>}</button>)}</div></section><aside><small>ACTIVIDADES DEL DÍA</small><h2>{label(selected,{weekday:'long',day:'numeric',month:'long'})}</h2>{!events(selected).length&&<p>No hay actividades para este día.</p>}{events(selected).map(e=><article key={e.id} style={organizerStyle(e.owner)}><small>{e.start.replace('T',' · ')} → {e.end.replace('T',' · ')}</small><h3>{e.title}</h3>{e.place&&<p>{e.place}</p>}<p className="organizer"><i className="owner-dot" aria-hidden="true"/>Organiza {e.name}</p>{(e.owner===uid||agenda.is_admin)&&<button className="ghost" onClick={()=>{fail('');edit(e);}}>Editar</button>}</article>)}</aside></div></main>{entry&&<dialog open aria-labelledby="editor"><form onSubmit={ev=>{ev.preventDefault();const data={...entry,...Object.fromEntries(new FormData(ev.target))};run(async()=>{await api('save',data);select(data.start.slice(0,10));await load();edit(null);});}}><h2 id="editor">{entry.id?'Editar evento':'Crear evento'}</h2><label>Actividad<input name="title" defaultValue={entry.title} required maxLength={120}/></label>
+    <EventDate name="start" caption="Inicio" value={entry.start} onChange={start=>{
+      const sameDay=entry.start.slice(0,10)===entry.end.slice(0,10);
+      edit({...entry,start,end:sameDay?start.slice(0,10)+entry.end.slice(10):entry.end});
+    }}/>
+    <EventDate name="end" caption="Fin" value={entry.end} onChange={end=>edit({...entry,end})}/>
+    <label>Lugar (opcional)<input name="place" defaultValue={entry.place} maxLength={180}/></label>{message}<div className="actions"><button disabled={busy}>Guardar</button><button type="button" className="ghost" onClick={()=>{edit(null);fail('');}}>Cancelar</button>{entry.id&&<button type="button" className="link" disabled={busy} onClick={()=>{if(confirm('¿Eliminar «'+entry.title+'» de '+entry.name+'?'))run(async()=>{await api('delete',{id:entry.id});await load();edit(null);});}}>Eliminar</button>}</div></form></dialog>}</>;
 }
 createRoot(document.getElementById('root')).render(<App/>);
