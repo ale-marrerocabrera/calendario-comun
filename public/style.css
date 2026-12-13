@@ -60,3 +60,12 @@ aside{border-top:4px solid #bc8496}aside h2{font-size:1.75rem}
   border-inline-start: 3px solid hsl(var(--owner-hue) 52% 39%);
   margin-top: 2px;
 }
+
+@media (max-width: 420px) {
+  .heading {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+  }
+  .toolbar, .actions { flex-wrap: wrap; }
+}
