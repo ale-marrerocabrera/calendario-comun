@@ -98,3 +98,25 @@ dialog { align-items: safe center; }
 .time-grid button[aria-pressed=true] { background: var(--plum); color: white; }
 .exact-minute { margin: .75rem 0 0; }
 .exact-minute select { font: inherit; color: var(--ink); padding: .3rem; background: white; border: 1px solid var(--line); border-radius: 6px; }
+
+.event-editor { background: rgb(49 35 50 / 62%); padding: .6rem; }
+.event-editor form {
+  width: min(100%, 440px);
+  padding: 0;
+  color: var(--ink);
+  border-radius: 18px;
+  box-shadow: 0 16px 54px #34233835;
+}
+.editor-banner {
+  padding: 1.5rem;
+  background: linear-gradient(90deg, #342337e8, #49334955), url('/assets/atardecer.jpg') center 53% / cover;
+  color: #fff8f1;
+}
+.editor-banner h2 { margin: 0; font-size: 2rem; }
+.editor-owner { display: inline-block; margin-top: .55rem; background: var(--paper); color: var(--ink); padding: .15rem .6rem; border-radius: 1rem; font-size: .83rem; overflow-wrap: anywhere; max-width: 100%; }
+.editor-fields { padding: .25rem clamp(.85rem, 4vw, 1.5rem); }
+.editor-fields .event-date { background: #faf4ef; border: 1px solid var(--line); border-radius: 12px; padding: 0 .65rem .65rem; }
+.editor-fields legend { padding: 0 .25rem; }
+.editor-fields .date-trigger, .editor-fields .time-trigger { background: #fffdfa; border: 1px solid var(--line); }
+.event-editor .actions { padding: .85rem clamp(.85rem, 4vw, 1.5rem); border-top: 1px solid var(--line); background: #faf4ef; flex-wrap: wrap; }
+.event-editor .actions .link { color: #873e4a; }
