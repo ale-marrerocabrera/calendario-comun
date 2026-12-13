@@ -18,15 +18,26 @@ async function api(action,data){
 }
 function App(){
   const [agenda,setAgenda]=useState(null),[register,registration]=useState(false),[error,fail]=useState('');
+  const [openRegistration,setOpenRegistration]=useState(false);
   const [selected,select]=useState(today),[entry,edit]=useState(null),[busy,lock]=useState(false);
   async function load(){try{setAgenda(await api('agenda'));}catch(e){if(e.status===401)setAgenda(null);else throw e;}}
   useEffect(()=>{load().catch(e=>fail(e.message));},[]);
   const uid=agenda?.user;
+  useEffect(()=>{
+    if(uid)return;
+    const refresh=()=>api('registro').then(({abierto})=>{
+      setOpenRegistration(abierto);
+      if(!abierto)registration(false);
+    }).catch(()=>{setOpenRegistration(false);registration(false);});
+    refresh();
+    window.addEventListener('focus',refresh);
+    return ()=>window.removeEventListener('focus',refresh);
+  },[uid]);
   useEffect(()=>{if(!uid)return;const tick=()=>load().catch(e=>fail(e.message));const id=setInterval(tick,20000);window.addEventListener('focus',tick);return()=>{clearInterval(id);window.removeEventListener('focus',tick);};},[uid]);
   async function run(fn){lock(true);fail('');try{await fn();}catch(e){fail(e.message);}finally{lock(false);}}
   const brand=<span className="brand"><b aria-hidden="true">✳</b> Calendario común</span>;
   const message=error&&<p role="alert">{error}</p>;
-  if(!agenda)return <main className="auth"><section className="cover">{brand}<div><small>AGENDA COMUNITARIA</small><h1>Calendario <br/>compartido</h1><p>Un espacio para organizar las actividades de la comunidad.</p></div></section><section className="login"><form onSubmit={e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));run(async()=>{await api(register?'register':'login',data);await load();});}}><div className="seal" aria-hidden="true">✳</div><h2>{register?'Crear cuenta':'Iniciar sesión'}</h2><label>Usuario<input autoComplete="username" name="name" required maxLength="60"/></label><label>Contraseña<input autoComplete={register?'new-password':'current-password'} type="password" name="password" required minLength={register?10:1} maxLength="256"/></label>{register&&<p>Mínimo 10 caracteres.</p>}{message}<button disabled={busy}>{register?'Crear cuenta':'Entrar al calendario'}</button><button type="button" className="link" onClick={()=>{registration(!register);fail('');}}>{register?'Ya tengo cuenta':'Crear una cuenta'}</button></form></section></main>;
+  if(!agenda)return <main className="auth"><section className="cover">{brand}<div><small>AGENDA COMUNITARIA</small><h1>Calendario <br/>compartido</h1><p>Un espacio para organizar las actividades de la comunidad.</p></div></section><section className="login"><form onSubmit={e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));run(async()=>{await api(register?'register':'login',data);await load();});}}><div className="seal" aria-hidden="true">✳</div><h2>{register?'Crear cuenta':'Iniciar sesión'}</h2><label>Usuario<input autoComplete="username" name="name" required maxLength="60"/></label><label>Contraseña<input autoComplete={register?'new-password':'current-password'} type="password" name="password" required minLength={register?10:1} maxLength="256"/></label>{register&&<p>Mínimo 10 caracteres.</p>}{message}<button disabled={busy}>{register?'Crear cuenta':'Entrar al calendario'}</button>{openRegistration&&<button type="button" className="link" onClick={()=>{registration(!register);fail('');}}>{register?'Ya tengo cuenta':'Crear una cuenta'}</button>}</form></section></main>;
   const current=dateOf(selected),y=current.getFullYear(),m=current.getMonth();
   const first=new Date(y,m,1),offset=(first.getDay()+6)%7;
   const days=Array.from({length:Math.ceil((offset+new Date(y,m+1,0).getDate())/7)*7},(_,i)=>key(new Date(y,m,i-offset+1)));

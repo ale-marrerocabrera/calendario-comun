@@ -8,6 +8,7 @@ services:
       COOKIE_SECURE: "${COOKIE_SECURE:-1}"
     volumes:
       - agenda:/app/data
+      - ./config:/app/config:ro
     restart: unless-stopped
 volumes:
   agenda:
